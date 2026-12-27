@@ -1,5 +1,5 @@
 import { JSDOM } from 'jsdom';
-import { Mesh, Group, Color, BufferGeometry } from 'three';
+import { Mesh, Group, Color, BufferGeometry, Vector3 } from 'three';
 import fetch from 'node-fetch';
 import URDFLoader from '../src/URDFLoader.js';
 
@@ -428,6 +428,38 @@ describe('Material Tags', () => {
         expect(material.color).toEqual(new Color(0, 1, 1).convertSRGBToLinear());
         expect(material.transparent).toEqual(false);
         expect(material.depthWrite).toEqual(true);
+        expect(material.opacity).toEqual(1.0);
+
+    });
+
+    it('should accept extra spaces in the joint axis and the material color.', () => {
+
+        const loader = new URDFLoader();
+        const res = loader.parse(`
+            <robot name="TEST">
+                <link name="LINK1">
+                    <visual>
+                        <geometry>
+                            <box size="1 1 1"/>
+                        </geometry>
+                        <material name="Cyan">
+                            <color rgba=" 0  1.0 1.0 1.0 "/>
+                        </material>
+                    </visual>
+                </link>
+                <joint name="A" type="continuous">
+                    <axis xyz=" 0  0 1 "/>
+                    <parent link="LINK1"/>
+                    <child link="LINK2"/>
+                </joint>
+                <link name="LINK2"/>
+            </robot>
+        `);
+
+        expect(res.joints.A.axis).toEqual(new Vector3(0, 0, 1));
+
+        const material = res.children[0].children[0].material;
+        expect(material.color).toEqual(new Color(0, 1, 1).convertSRGBToLinear());
         expect(material.opacity).toEqual(1.0);
 
     });

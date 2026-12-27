@@ -456,7 +456,7 @@ class URDFLoader {
 
             if (axisNode) {
 
-                const axisXYZ = axisNode.getAttribute('xyz').split(/\s+/g).map(num => parseFloat(num));
+                const axisXYZ = processTuple(axisNode.getAttribute('xyz'));
                 obj.axis = new THREE.Vector3(axisXYZ[0], axisXYZ[1], axisXYZ[2]);
                 obj.axis.normalize();
 
@@ -568,11 +568,7 @@ class URDFLoader {
                 const type = n.nodeName.toLowerCase();
                 if (type === 'color') {
 
-                    const rgba =
-                        n
-                            .getAttribute('rgba')
-                            .split(/\s/g)
-                            .map(v => parseFloat(v));
+                    const rgba = processTuple(n.getAttribute('rgba'));
 
                     material.color.setRGB(rgba[0], rgba[1], rgba[2]);
                     material.opacity = rgba[3];
