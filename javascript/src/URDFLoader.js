@@ -29,6 +29,48 @@ ROS URDF
 const tempQuaternion = new THREE.Quaternion();
 const tempEuler = new THREE.Euler();
 
+// normalize a path relative to a package root, resolving "." and ".." segments.
+// returns null when the path would escape above the package root.
+function normalizePackagePath(relPath) {
+
+    if (relPath === undefined) return '';
+
+    const segments = [];
+    for (const rawPart of relPath.split(/[\\/]+/)) {
+
+        if (!rawPart) continue;
+
+        let part;
+        try {
+
+            part = decodeURIComponent(rawPart);
+
+        } catch {
+
+            return null;
+
+        }
+
+        // Reject encoded separators, which URL and file path parsers may treat as path boundaries.
+        if (part.includes('/') || part.includes('\\')) return null;
+        if (part === '.') continue;
+        if (part === '..') {
+
+            if (!segments.length) return null;
+            segments.pop();
+
+        } else {
+
+            segments.push(rawPart);
+
+        }
+
+    }
+
+    return segments.join('/');
+
+}
+
 // take a vector "x y z" and process it into
 // an array [x, y, z]
 function processTuple(val) {
@@ -233,31 +275,42 @@ class URDFLoader {
             // Remove "package://" keyword and split meshPath at the first slash
             const [targetPkg, relPath] = path.replace(/^package:\/\//, '').split(/\/(.+)/);
 
+            // Normalize the path inside the package so that ".." segments cannot resolve outside of it.
+            // Return null instead of an escaped path when the relative path climbs above the package root.
+            const safeRelPath = normalizePackagePath(relPath);
+            if (safeRelPath === null) {
+
+                console.error(`URDFLoader : ${ path } resolves outside of package "${ targetPkg }".`);
+                return null;
+
+            }
+
+            let packagePath;
             if (typeof packages === 'string') {
 
                 // "pkg" is one single package
                 if (packages.endsWith(targetPkg)) {
 
                     // "pkg" is the target package
-                    return packages + '/' + relPath;
+                    packagePath = packages;
 
                 } else {
 
                     // Assume "pkg" is the target package's parent directory
-                    return packages + '/' + targetPkg + '/' + relPath;
+                    packagePath = packages + '/' + targetPkg;
 
                 }
 
             } else if (typeof packages === 'function') {
 
-                return packages(targetPkg) + '/' + relPath;
+                packagePath = packages(targetPkg);
 
             } else if (typeof packages === 'object') {
 
                 // "pkg" is a map of packages
                 if (targetPkg in packages) {
 
-                    return packages[targetPkg] + '/' + relPath;
+                    packagePath = packages[targetPkg];
 
                 } else {
 
@@ -267,6 +320,14 @@ class URDFLoader {
                 }
 
             }
+
+            if (packagePath === null || packagePath === undefined) {
+
+                return null;
+
+            }
+
+            return safeRelPath ? `${ packagePath }/${ safeRelPath }` : packagePath;
 
         }
 
@@ -586,10 +647,14 @@ class URDFLoader {
                     const filename = n.getAttribute('filename');
                     if (filename) {
 
-                        const loader = new THREE.TextureLoader(manager);
                         const filePath = resolvePath(filename);
-                        material.map = loader.load(filePath);
-                        material.map.colorSpace = THREE.SRGBColorSpace;
+                        if (filePath !== null) {
+
+                            const loader = new THREE.TextureLoader(manager);
+                            material.map = loader.load(filePath);
+                            material.map.colorSpace = THREE.SRGBColorSpace;
+
+                        }
 
                     }
 

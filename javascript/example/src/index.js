@@ -156,20 +156,26 @@ viewer.addEventListener('urdf-processed', () => {
         .forEach(joint => {
 
             const li = document.createElement('li');
-            li.innerHTML =
-            `
-            <span title="${ joint.name }">${ joint.name }</span>
-            <input type="range" value="0" step="0.0001"/>
-            <input type="number" step="0.0001" />
-            `;
+            const label = document.createElement('span');
+            label.title = joint.name;
+            label.textContent = joint.name;
+
+            const slider = document.createElement('input');
+            slider.type = 'range';
+            slider.value = '0';
+            slider.step = '0.0001';
+
+            const input = document.createElement('input');
+            input.type = 'number';
+            input.step = '0.0001';
+
+            li.append(label, slider, input);
             li.setAttribute('joint-type', joint.jointType);
             li.setAttribute('joint-name', joint.name);
 
             sliderList.appendChild(li);
 
             // update the joint display
-            const slider = li.querySelector('input[type="range"]');
-            const input = li.querySelector('input[type="number"]');
             li.update = () => {
                 const degMultiplier = radiansToggle.classList.contains('checked') ? 1.0 : RAD2DEG;
                 let angle = joint.angle;
