@@ -35,6 +35,59 @@ describe('URDFRobot', () => {
         expect(robot.joints.JOINT2.angle).toEqual(2);
     });
 
+    it('should apply planar and floating joint values in the frame of the joint origin.', () => {
+        // moving a joint should match a fixed joint that has the same values as its origin
+        const loader = new URDFLoader();
+        const robot = loader.parse(`
+            <robot name="TEST">
+                <link name="BASE"/>
+                <link name="FRAME"/>
+                <link name="PLANAR"/>
+                <link name="PLANAR_EXPECTED"/>
+                <link name="FLOATING"/>
+                <link name="FLOATING_EXPECTED"/>
+                <joint name="FRAME_JOINT" type="fixed">
+                    <origin xyz="1 2 3" rpy="0.4 -0.5 1.2"/>
+                    <parent link="BASE"/>
+                    <child link="FRAME"/>
+                </joint>
+                <joint name="PLANAR_JOINT" type="planar">
+                    <origin xyz="1 2 3" rpy="0.4 -0.5 1.2"/>
+                    <axis xyz="0 0 1"/>
+                    <parent link="BASE"/>
+                    <child link="PLANAR"/>
+                </joint>
+                <joint name="PLANAR_EXPECTED_JOINT" type="fixed">
+                    <origin xyz="0.1 0.2 0" rpy="0 0 0.3"/>
+                    <parent link="FRAME"/>
+                    <child link="PLANAR_EXPECTED"/>
+                </joint>
+                <joint name="FLOATING_JOINT" type="floating">
+                    <origin xyz="1 2 3" rpy="0.4 -0.5 1.2"/>
+                    <parent link="BASE"/>
+                    <child link="FLOATING"/>
+                </joint>
+                <joint name="FLOATING_EXPECTED_JOINT" type="fixed">
+                    <origin xyz="0.1 0.2 0.3" rpy="0 0 0.4"/>
+                    <parent link="FRAME"/>
+                    <child link="FLOATING_EXPECTED"/>
+                </joint>
+            </robot>
+        `);
+
+        robot.setJointValue('PLANAR_JOINT', 0.1, 0.2, 0.3);
+        robot.setJointValue('FLOATING_JOINT', 0.1, 0.2, 0.3, 0, 0, 0.4);
+        robot.updateMatrixWorld();
+
+        const { PLANAR, PLANAR_EXPECTED, FLOATING, FLOATING_EXPECTED } = robot.links;
+        PLANAR.matrixWorld.elements.forEach((value, i) => {
+            expect(value).toBeCloseTo(PLANAR_EXPECTED.matrixWorld.elements[i], 10);
+        });
+        FLOATING.matrixWorld.elements.forEach((value, i) => {
+            expect(value).toBeCloseTo(FLOATING_EXPECTED.matrixWorld.elements[i], 10);
+        });
+    });
+
     it('should correctly parse joint efforts and velocities.', () => {
         const loader = new URDFLoader();
         const robot = loader.parse(`
