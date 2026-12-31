@@ -167,6 +167,7 @@
             this._dirty = false;
             this._loadScheduled = false;
             this.robot = null;
+            this.errors = [];
             this.loadMeshFunc = null;
             this.urlModifierFunc = null;
 
@@ -528,6 +529,7 @@
         // ensures the that current robot has been removed
         _loadUrdf(pkg, urdf) {
 
+            this.errors = [];
             this.dispatchEvent(new CustomEvent('urdf-change', { bubbles: true, cancelable: true, composed: true }));
 
             if (urdf) {
@@ -605,10 +607,17 @@
                     // robot, then ignore this one
                     if (this._requestId !== requestId) {
 
-                        robot.traverse(c => c.dispose && c.dispose());
+                        if (robot) {
+
+                            robot.traverse(c => c.dispose && c.dispose());
+
+                        }
                         return;
 
                     }
+
+                    // The URDF failed to load, so don't treat the geometry as loaded
+                    if (!robot) return;
 
                     this.robot = robot;
                     this.world.add(robot);
@@ -635,7 +644,33 @@
                 loader.loadMeshCb = this.loadMeshFunc;
                 loader.fetchOptions = { mode: 'cors', credentials: 'same-origin' };
                 loader.parseCollision = true;
-                loader.load(urdf, model => robot = model);
+                loader.onMeshError = (error, url) => {
+
+                    if (this._requestId !== requestId) return;
+
+                    this.errors.push({ type: 'mesh', url, error });
+                    this.dispatchEvent(new CustomEvent('mesh-error', {
+                        bubbles: true,
+                        cancelable: true,
+                        composed: true,
+                        detail: { error, url },
+                    }));
+
+                };
+                loader.load(urdf, model => robot = model, undefined, error => {
+
+                    if (this._requestId !== requestId) return;
+
+                    this._prevload = null;
+                    this.errors.push({ type: 'urdf', url: urdf, error });
+                    this.dispatchEvent(new CustomEvent('urdf-error', {
+                        bubbles: true,
+                        cancelable: true,
+                        composed: true,
+                        detail: { error, url: urdf },
+                    }));
+
+                });
 
             }
 

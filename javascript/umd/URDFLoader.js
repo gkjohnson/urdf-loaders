@@ -553,6 +553,12 @@
              */
             this.frames = null;
 
+            /**
+             * A list of errors encountered while loading geometry for the robot.
+             * @type {Object[]}
+             */
+            this.errors = [];
+
         }
 
         copy(source, recursive) {
@@ -606,6 +612,8 @@
                 ...this.links,
                 ...this.joints,
             };
+
+            this.errors = (source.errors || []).map(error => ({ ...error }));
 
             return this;
 
@@ -729,6 +737,14 @@
      */
 
     /**
+     * Called when a mesh fails to load.
+     * @callback OnMeshError
+     * @param {Error} error The error that occurred
+     * @param {string} path The url of the mesh that failed to load
+     * @param {Element|null} urdfNode The URDF visual or collision node the mesh belongs to
+     */
+
+    /**
      * Function for loading mesh files referenced by the URDF.
      * @callback MeshLoadFunc
      * @param {string} pathToModel The url to load the model from
@@ -760,6 +776,7 @@
      * @property {string} [workingPath=''] The path to load geometry relative to. Defaults to the path relative to the loaded URDF file.
      * @property {boolean} [parseVisual=true] An optional value that can be used to enable / disable loading meshes for links from the `visual` nodes. Defaults to true.
      * @property {boolean} [parseCollision=false] An optional value that can be used to enable / disable loading meshes for links from the `collision` nodes. Defaults to false.
+     * @property {OnMeshError|null} [onMeshError=null] An optional callback that is called whenever a mesh fails to load. If not provided, errors are logged to the console.
      */
 
     /**
@@ -780,6 +797,7 @@
             this.packages = '';
             this.workingPath = '';
             this.fetchOptions = {};
+            this.onMeshError = null;
 
         }
 
@@ -876,12 +894,14 @@
 
             const packages = this.packages;
             const loadMeshCb = this.loadMeshCb;
+            const onMeshError = this.onMeshError;
             const parseVisual = this.parseVisual;
             const parseCollision = this.parseCollision;
             const manager = this.manager;
             const linkMap = {};
             const jointMap = {};
             const materialMap = {};
+            const errors = [];
 
             // Resolves the path of mesh files
             function resolvePath(path) {
@@ -1319,7 +1339,18 @@
 
                                     if (err) {
 
-                                        console.error('URDFLoader: Error loading mesh.', err);
+                                        const error = err instanceof Error ? err : new Error(String(err));
+                                        errors.push({ type: 'mesh', url: filePath, error, urdfNode: vn });
+
+                                        if (onMeshError) {
+
+                                            onMeshError(error, filePath, vn);
+
+                                        } else {
+
+                                            console.error('URDFLoader: Error loading mesh.', error);
+
+                                        }
 
                                     } else if (obj) {
 
@@ -1390,7 +1421,9 @@
 
             }
 
-            return processUrdf(content);
+            const robot = processUrdf(content);
+            robot.errors = errors;
+            return robot;
 
         }
 
@@ -1412,7 +1445,8 @@
 
             } else {
 
-                console.warn(`URDFLoader: Could not load model at ${ path }.\nNo loader available`);
+                const error = new Error(`URDFLoader: Could not load model at ${ path }. No loader available.`);
+                done(null, error);
 
             }
 

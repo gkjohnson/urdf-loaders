@@ -530,6 +530,12 @@ class URDFRobot extends URDFLink {
          */
         this.frames = null;
 
+        /**
+         * A list of errors encountered while loading geometry for the robot.
+         * @type {Object[]}
+         */
+        this.errors = [];
+
     }
 
     copy(source, recursive) {
@@ -583,6 +589,8 @@ class URDFRobot extends URDFLink {
             ...this.links,
             ...this.joints,
         };
+
+        this.errors = (source.errors || []).map(error => ({ ...error }));
 
         return this;
 

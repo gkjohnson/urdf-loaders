@@ -402,6 +402,89 @@ describe('Load', () => {
 
 });
 
+describe('Mesh Errors', () => {
+
+    const urdf = `
+        <robot name="TEST">
+            <link name="LINK">
+                <visual>
+                    <geometry>
+                        <mesh filename="arm.stl" />
+                    </geometry>
+                </visual>
+            </link>
+        </robot>
+    `;
+
+    it('should report mesh load errors on the robot and through onMeshError.', () => {
+
+        const loader = new URDFLoader();
+        const meshError = new Error('Deliberate Test Error');
+        const calls = [];
+        loader.onMeshError = (error, url, urdfNode) => calls.push({ error, url, urdfNode });
+        loader.loadMeshCb = (path, manager, material, done) => done(null, meshError);
+
+        const robot = loader.parse(urdf);
+
+        expect(robot.errors).toHaveLength(1);
+        expect(robot.errors[0]).toMatchObject({
+            type: 'mesh',
+            url: 'arm.stl',
+            error: meshError,
+        });
+        expect(robot.errors[0].urdfNode).toBeInstanceOf(Element);
+
+        expect(calls).toHaveLength(1);
+        expect(calls[0].error).toBe(meshError);
+        expect(calls[0].url).toBe('arm.stl');
+        expect(calls[0].urdfNode).toBeInstanceOf(Element);
+
+    });
+
+    it('should report errors after parse returns when the mesh loads asynchronously.', () => {
+
+        const loader = new URDFLoader();
+        let finishLoad;
+        loader.loadMeshCb = (path, manager, material, done) => finishLoad = done;
+
+        const robot = loader.parse(urdf);
+        expect(robot.errors).toHaveLength(0);
+
+        finishLoad(null, new Error('Delayed Error'));
+        expect(robot.errors).toHaveLength(1);
+        expect(robot.errors[0].url).toBe('arm.stl');
+
+    });
+
+    it('should not report errors when all meshes load successfully.', () => {
+
+        const loader = new URDFLoader();
+        let called = false;
+        loader.onMeshError = () => called = true;
+        loader.loadMeshCb = (path, manager, material, done) => done(new Mesh());
+
+        const robot = loader.parse(urdf);
+
+        expect(robot.errors).toEqual([]);
+        expect(called).toBe(false);
+
+    });
+
+    it('should report an error for unsupported mesh formats in the default loader.', () => {
+
+        const loader = new URDFLoader();
+        let result = null;
+        loader.defaultMeshLoader('arm.obj', null, null, (obj, err) => result = { obj, err });
+
+        expect(result).not.toBeNull();
+        expect(result.obj).toBeNull();
+        expect(result.err).toBeInstanceOf(Error);
+        expect(result.err.message).toMatch(/No loader available/);
+
+    });
+
+});
+
 describe('Material Tags', () => {
 
     it('should parse material colors and name.', () => {

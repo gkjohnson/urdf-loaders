@@ -62,6 +62,15 @@ export class URDFMimicJoint extends URDFJoint {
 
 }
 
+export interface URDFLoadError {
+
+    type: string;
+    url: string;
+    error: Error;
+    urdfNode?: Element | null;
+
+}
+
 export class URDFRobot extends URDFLink {
 
     isURDFRobot: true;
@@ -74,6 +83,7 @@ export class URDFRobot extends URDFLink {
     colliders: { [ key: string ]: URDFCollider };
     visual: { [ key: string ]: URDFVisual };
     frames: { [ key: string ]: Object3D };
+    errors: URDFLoadError[];
 
     setJointValue(jointName: string, ...values: number[]): boolean;
     setJointValues(values: { [ key: string ]: number | number[] }): boolean;

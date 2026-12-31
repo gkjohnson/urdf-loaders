@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Added
+- `URDFLoader.onMeshError` callback and `URDFRobot.errors` list for reporting mesh loading errors.
+- `urdf-viewer` now dispatches `mesh-error` and `urdf-error` events and exposes an `errors` list.
+
+### Fixed
+- `URDFLoader.defaultMeshLoader` now reports an error to the callback for unsupported file formats.
+- `urdf-viewer` no longer throws when a URDF fails to load.
+
 ## [0.13.1] - 2026.07.08
 ### Fixed
 - Typescript types

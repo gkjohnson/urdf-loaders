@@ -195,6 +195,25 @@ describe('URDFRobot', () => {
         ]);
     });
 
+    it('should clone load errors.', () => {
+
+        const loader = new URDFLoader();
+        const res = loader.parse(`
+            <robot name="TEST">
+                <link name="LINK1"/>
+            </robot>
+        `);
+
+        res.errors.push({ type: 'mesh', url: 'arm.stl', error: new Error('test'), urdfNode: null });
+
+        const cloned = res.clone();
+        expect(cloned.errors).toHaveLength(1);
+        expect(cloned.errors).not.toBe(res.errors);
+        expect(cloned.errors[0]).not.toBe(res.errors[0]);
+        expect(cloned.errors[0]).toMatchObject({ type: 'mesh', url: 'arm.stl' });
+
+    });
+
     it('should clone mimic data.', () => {
         const loader = new URDFLoader();
         const res = loader.parse(`

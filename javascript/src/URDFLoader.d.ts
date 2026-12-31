@@ -9,6 +9,10 @@ interface MeshLoadFunc{
     (url: string, manager: LoadingManager, material: Material, onLoad: OnMeshLoadComplete): void;
 }
 
+interface OnMeshError {
+    (error: Error, url: string, urdfNode: Element | null): void;
+}
+
 export default class URDFLoader {
 
     manager: LoadingManager;
@@ -21,6 +25,7 @@ export default class URDFLoader {
     parseCollision: boolean;
     packages: string | { [key: string]: string } | ((targetPkg: string) => string);
     loadMeshCb: MeshLoadFunc;
+    onMeshError: OnMeshError | null;
 
     constructor(manager?: LoadingManager);
     loadAsync(urdf: string): Promise<URDFRobot>;

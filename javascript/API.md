@@ -225,6 +225,16 @@ frames: Object<string, Object3D>
 A dictionary of all the named frames in the robot including links, joints, colliders, and visual.
 
 
+### .errors
+
+```js
+errors: Array<Object>
+```
+
+A list of errors encountered while loading geometry for the robot. Each entry has
+`{ type, url, error, urdfNode }`.
+
+
 ### .setJointValue
 
 ```js
@@ -313,7 +323,22 @@ A custom HTML element that loads and displays a URDF robot model in a THREE.js s
 
 // Fires when all the geometry has been fully loaded.
 { type: 'geometry-loaded' }
+
+// Fires when a mesh fails to load. detail = { error, url }
+{ type: 'mesh-error' }
+
+// Fires when the URDF fails to load or parse. detail = { error, url }
+{ type: 'urdf-error' }
 ```
+
+### .errors
+
+```js
+errors: Array<Object>
+```
+
+A list of errors encountered while loading the current URDF and its geometry.
+Each entry has `{ type, url, error }`.
 
 ### .package
 
@@ -484,3 +509,11 @@ parseCollision = false: boolean
 ```
 
 An optional value that can be used to enable / disable loading meshes for links from the `collision` nodes. Defaults to false.
+
+### .onMeshError
+
+```js
+onMeshError = null: ( error: Error, path: string, urdfNode: Element | null ) => void
+```
+
+An optional callback called whenever a mesh fails to load. If not provided, errors are logged to the console. Errors are also collected in `robot.errors`.
