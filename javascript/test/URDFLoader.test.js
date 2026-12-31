@@ -279,6 +279,90 @@ describe('Options', () => {
 
         });
 
+        it('should reject paths that resolve outside of the package root.', () => {
+
+            const loader = new URDFLoader();
+            loader.packages = {
+                package1: 'path/to/package1',
+            };
+
+            const loaded = [];
+            loader.loadMeshCb = url => {
+
+                loaded.push(url);
+
+            };
+
+            const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+            const maliciousUrdf = `
+                <robot>
+                    <link name="Body">
+                        <visual>
+                            <geometry>
+                                <mesh filename="package://package1/../../outside.stl" />
+                            </geometry>
+                        </visual>
+                    </link>
+                </robot>
+            `;
+            loader.parse(maliciousUrdf);
+            expect(loaded).toEqual([]);
+            expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('resolves outside of package'));
+
+            for (const filename of [
+                'package://package1/..%2F..%2Foutside.stl',
+                'package://package1/%2e%2e/%2e%2e/outside.stl',
+                'package://package1/..\\..\\outside.stl',
+            ]) {
+
+                loader.parse(`
+                    <robot>
+                        <link name="Body">
+                            <visual>
+                                <geometry>
+                                    <mesh filename="${ filename }" />
+                                </geometry>
+                            </visual>
+                        </link>
+                    </robot>
+                `);
+
+            }
+
+            expect(loaded).toEqual([]);
+            errorSpy.mockRestore();
+
+        });
+
+        it('should normalize relative segments that stay inside the package root.', () => {
+
+            const loader = new URDFLoader();
+            loader.packages = {
+                package1: 'path/to/package1',
+            };
+
+            const loaded = [];
+            loader.loadMeshCb = url => {
+
+                loaded.push(url);
+
+            };
+
+            loader.parse(`
+                <robot>
+                    <link name="Body">
+                        <visual>
+                            <geometry>
+                                <mesh filename="package://package1/sub/../model.stl" />
+                            </geometry>
+                        </visual>
+                    </link>
+                </robot>
+            `);
+            expect(loaded).toEqual(['path/to/package1/model.stl']);
+
+        });
+
         it('should use the values from a function if set.', () => {
 
             const loader = new URDFLoader();
