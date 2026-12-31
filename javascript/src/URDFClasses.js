@@ -370,8 +370,8 @@ class URDFJoint extends URDFBase {
                 _tempPosition.set(this.jointValue[0], this.jointValue[1], this.jointValue[2]);
                 _tempTransform.compose(_tempPosition, _tempQuat, _tempScale);
 
-                // Calcualte new transform
-                _tempOrigTransform.premultiply(_tempTransform);
+                // Apply the joint values in the frame of the joint origin
+                _tempOrigTransform.multiply(_tempTransform);
                 this.position.setFromMatrixPosition(_tempOrigTransform);
                 this.rotation.setFromRotationMatrix(_tempOrigTransform);
 
@@ -394,8 +394,8 @@ class URDFJoint extends URDFBase {
                 _tempPosition.set(this.jointValue[0], this.jointValue[1], 0.0);
                 _tempTransform.compose(_tempPosition, _tempQuat, _tempScale);
 
-                // Calculate new transform
-                _tempOrigTransform.premultiply(_tempTransform);
+                // Apply the joint values in the frame of the joint origin
+                _tempOrigTransform.multiply(_tempTransform);
                 this.position.setFromMatrixPosition(_tempOrigTransform);
                 this.rotation.setFromRotationMatrix(_tempOrigTransform);
 
